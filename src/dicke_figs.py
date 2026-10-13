@@ -89,8 +89,8 @@ def fig_alpha_min():
     for Ns,c in zip((1,2,3,4),cols):
         amG=[]; amS=[]
         for g in gs:
-            n0,Cl,Q=moments(Ns,g,ncut(Ns,g),selfpol=True);  amG.append(-Cl/(2*Q*g))
-            n0,Cl,Q=moments(Ns,g,ncut(Ns,g),selfpol=False); amS.append(-Cl/(2*Q*g))
+            n0,Cl,Q=moments(Ns,g,ncut(Ns,g),selfpol=True);  amG.append(1+Cl/(2*Q*g))
+            n0,Cl,Q=moments(Ns,g,ncut(Ns,g),selfpol=False); amS.append(1+Cl/(2*Q*g))
         ax.plot(gs,amG,color=c,lw=1.8,label=fr"$N_s={Ns}$")
         ax.plot(gs,amS,color=c,lw=1.1,ls=(0,(4,2)),alpha=0.9)
     ax.axvline(gc,color=CB["black"],lw=0.9,ls=":")
