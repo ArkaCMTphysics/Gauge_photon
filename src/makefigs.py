@@ -103,20 +103,6 @@ def fig_spectrum():
     save(fig,"01_spectrum_rabi_jc")
 
 # ================= FIG: GS photon number Rabi vs JC =================
-def fig_gs_photon():
-    gs=np.linspace(0,1.0,140); Delta=0.7; Nf=160
-    nR=[]; nJ=[]
-    for g in gs:
-        _,n0,_,_=gs_obs(g,Delta,1.0,Nf); nR.append(n0)
-        Hj=jc(g,Delta,1.0,Nf); E,V=np.linalg.eigh(Hj); psi=V[:,0]
-        a,ad=ops(Nf); num=np.kron(ad@a,np.eye(2)); nJ.append(float(psi@num@psi))
-    fig,ax=plt.subplots(figsize=(5.2,3.8))
-    ax.plot(gs,nR,color=CB["blue"],label="quantum Rabi")
-    ax.plot(gs,nJ,color=CB["red"],ls=(0,(4,2)),label="Jaynes--Cummings")
-    ax.set_xlabel(r"coupling $g/\omega_c$"); ax.set_ylabel(r"$\langle a^{\dagger}a\rangle_{\rm gs}$")
-    ax.set_xlim(0,1.0); ax.set_ylim(bottom=-0.01); ax.legend(loc="upper left")
-    ax.set_title(r"Ground-state photon number, $\Delta=0.7\,\omega_c$")
-    save(fig,"02_gs_photon_rabi_jc")
 
 # ================= FIG: discriminant & min photon vs g (genuine alpha-gauge family) =================
 def fig_discriminant_min():
@@ -301,8 +287,8 @@ def fig_timing():
     save(fig,"11_timing_logfit")
 
 def _run_all():
-    for f in (fig_spectrum,fig_gs_photon,fig_discriminant_min,fig_gauge_family,fig_n_vs_kappa,
-              fig_cn,fig_alpha_conv,fig_excited,fig_timing,fig_alpha_min,fig_ed_photon,fig_ed_tunable):
+    for f in (fig_spectrum,fig_discriminant_min,fig_gauge_family,fig_n_vs_kappa,
+              fig_cn,fig_alpha_conv,fig_excited,fig_timing,fig_alpha_min,fig_photon_validation):
         f()
     print("ALL DONE")
 
@@ -339,28 +325,26 @@ def fig_alpha_min():
     ax.set_title(r"Gauge of minimal photon content $\alpha_{\min}=C/2\eta$")
     save(fig,"12_alpha_min_vs_g")
 
-# ============== FIG 13: ED ground-state photon number ==============
-def fig_ed_photon():
+# ============== FIG 2+13+14 combined: standard-gauge photon-number validation ==============
+def fig_photon_validation():
     gs=np.linspace(0.0,1.0,140); Deltas=[0.3,0.5,0.7]; cols=[CB["green"],CB["orange"],CB["blue"]]
-    fig,ax=plt.subplots(figsize=(5.0,3.7))
-    for D,c in zip(Deltas,cols):
-        ax.plot(gs,[gs_obs(g,D)[1] for g in gs],color=c,label=fr"$\Delta={D}\,\omega_c$")
+    fig,ax=plt.subplots(figsize=(5.6,4.0))
+    gmk=np.linspace(0.2,0.9,15)
+    for i,(D,c) in enumerate(zip(Deltas,cols)):
+        ax.plot(gs,[gs_obs(g,D)[1] for g in gs],color=c,label=fr"$\Delta={D}\,\omega_c$ (Rabi, ED)",zorder=2)
+        lbl=r"tunable coherent state ($N=14$)" if i==0 else None
+        ax.scatter(gmk,[tunable_photon(g,D,1,14) for g in gmk],s=26,facecolor="none",
+                   edgecolor=c,linewidth=1.2,label=lbl,zorder=3)
+    gline=np.linspace(0.0,1.0,140)
+    nJ=[]
+    a,ad=ops(160); num=np.kron(ad@a,np.eye(2))
+    for g in gline:
+        E,V=np.linalg.eigh(jc(g,0.7,1.0,160)); psi=V[:,0]; nJ.append(float(psi@num@psi))
+    ax.plot(gline,nJ,color=CB["purple"],lw=3.0,ls=(0,(4,2)),label=r"Jaynes--Cummings, $\Delta=0.7\,\omega_c$",zorder=4)
     ax.set_xlabel(r"coupling $g/\omega_c$"); ax.set_ylabel(r"$\langle a^{\dagger}a\rangle_{0}$")
     ax.set_xlim(0,1.0); ax.set_ylim(bottom=0); ax.legend(loc="upper left")
-    ax.set_title(r"Ground-state photon number (exact diagonalisation)")
-    save(fig,"13_ed_photon")
-
-# ============== FIG 14: ED vs tunable coherent state ==============
-def fig_ed_tunable():
-    gline=np.linspace(0.02,0.95,120); gmk=np.linspace(0.2,0.9,15); Delta=0.7
-    fig,ax=plt.subplots(figsize=(5.0,3.7))
-    ax.plot(gline,[gs_obs(g,Delta)[1] for g in gline],color=CB["blue"],lw=1.6,label="exact diagonalisation",zorder=2)
-    ax.scatter(gmk,[tunable_photon(g,Delta,1,14) for g in gmk],s=26,facecolor="none",
-               edgecolor=CB["red"],linewidth=1.2,label=r"tunable coherent state ($N=14$)",zorder=3)
-    ax.set_xlabel(r"coupling $g/\omega_c$"); ax.set_ylabel(r"$\langle a^{\dagger}a\rangle_{0}$")
-    ax.set_xlim(0,1.0); ax.set_ylim(bottom=0); ax.legend(loc="upper left")
-    ax.set_title(r"Validation: analytic vs. numerical, $\Delta=0.7\,\omega_c$")
-    save(fig,"14_ed_vs_tunable")
+    ax.set_title(r"Ground-state photon number: model and detuning dependence, and validation")
+    save(fig,"02_photon_validation")
 
 if __name__=="__main__":
     _run_all()
