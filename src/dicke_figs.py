@@ -39,16 +39,17 @@ def gc_meanfield(wc=1.0, wx=1.0): return 0.5*np.sqrt(wx/wc)
 
 # ---- Fig 15: GI parabolas ----
 def fig_parabolas():
-    g=0.8; lam=np.linspace(-1.2,1.2,400)
+    # moments() is evaluated in the dipole-gauge ground state, so lambda = g(1-alpha)
+    g=0.8; als=np.linspace(-0.2,1.2,400); lam=g*(1-als)
     fig,ax=plt.subplots(figsize=(5.4,4.0))
     for Ns,c in zip((1,2,3,4),cols):
         n0,Cl,Q=moments(Ns,g,ncut(Ns,g),selfpol=True)
-        ax.plot(lam,n0+Cl*lam+Q*lam**2,color=c,label=fr"$N_s={Ns}$ ($Q={Q:.2f}$)")
-        lm=-Cl/(2*Q); ax.scatter([lm],[n0-Cl**2/(4*Q)],color=c,s=22,zorder=5,edgecolor="k",linewidth=0.4)
-    ax.set_xlabel(r"gauge parameter $\lambda$"); ax.set_ylabel(r"$\langle a^{\dagger}a\rangle_{\lambda}$")
-    ax.set_xlim(-1.2,1.2); ax.set_ylim(bottom=0); ax.legend(loc="upper center",ncol=2,fontsize=8.5)
-    ax.set_title(r"Gauge-invariant Dicke ($g=0.8$): curvature $Q\!\approx\!1$, regulated")
-    M.save(fig,"15_dicke_gauge_parabolas")
+        ax.plot(als,n0+Cl*lam+Q*lam**2,color=c,label=fr"$N_s={Ns}$ ($Q={Q:.2f}$)")
+        am=1+Cl/(2*Q*g); ax.scatter([am],[n0-Cl**2/(4*Q)],color=c,s=22,zorder=5,edgecolor="k",linewidth=0.4)
+    ax.axvline(0,color=CB["black"],lw=0.7,ls=":"); ax.axvline(1,color=CB["black"],lw=0.7,ls=":")
+    ax.set_xlabel(r"gauge parameter $\alpha$ (Coulomb$=0$, dipole$=1$)"); ax.set_ylabel(r"$\langle a^{\dagger}a\rangle_{\alpha}$")
+    ax.set_xlim(-0.2,1.2); ax.set_ylim(0,0.55); ax.legend(loc="upper center",ncol=2,fontsize=8.5)
+    M.save(fig,"15_dicke_gauge_parabolas",fixed=True)
 
 # ---- Fig 16: curvature GI vs standard (the headline) ----
 def fig_curvature():
@@ -60,12 +61,11 @@ def fig_curvature():
         ax.plot(gs,Qg,color=c,lw=1.8,label=fr"$N_s={Ns}$")
         ax.plot(gs,Qs,color=c,lw=1.1,ls=(0,(4,2)),alpha=0.9)
     ax.axhline(1.0,color=CB["black"],lw=0.7,ls=":")
-    ax.plot([],[],color=CB["black"],lw=1.8,label="gauge-invariant (TRK)")
-    ax.plot([],[],color=CB["black"],lw=1.1,ls=(0,(4,2)),label="standard (no diamagn.)")
+    ax.plot([],[],color=CB["black"],lw=1.8,label="gauge-invariant (with self-energy)")
+    ax.plot([],[],color=CB["black"],lw=1.1,ls=(0,(4,2)),label="standard (no self-energy)")
     ax.set_xlabel(r"coupling $g$"); ax.set_ylabel(r"curvature $Q=\langle G^{2}\rangle$")
     ax.set_xlim(0,1.0); ax.legend(loc="upper left",ncol=2,fontsize=8.2)
-    ax.set_title(r"Diamagnetic term regulates the curvature")
-    M.save(fig,"16_dicke_curvature_vs_g")
+    M.save(fig,"16_dicke_curvature_vs_g",fixed=True)
 
 # ---- Fig 17: discriminant GI ----
 def fig_discriminant():
@@ -93,14 +93,14 @@ def fig_alpha_min():
             n0,Cl,Q=moments(Ns,g,ncut(Ns,g),selfpol=False); amS.append(1+Cl/(2*Q*g))
         ax.plot(gs,amG,color=c,lw=1.8,label=fr"$N_s={Ns}$")
         ax.plot(gs,amS,color=c,lw=1.1,ls=(0,(4,2)),alpha=0.9)
+    ax.axhline(0.5,color=CB["black"],lw=0.8,zorder=1,label=r"$N_s\to\infty$")   # thermodynamic limit wx/(wc+wx)
     ax.axvline(gc,color=CB["black"],lw=0.9,ls=":")
-    ax.text(gc,ax.get_ylim()[1] if ax.get_ylim()[1]>0 else 0,r"$g_c$",ha="center",va="bottom",fontsize=9)
-    ax.plot([],[],color=CB["black"],lw=1.8,label="gauge-invariant (TRK)")
-    ax.plot([],[],color=CB["black"],lw=1.1,ls=(0,(4,2)),label="standard (no diamagn.)")
+    ax.annotate(r"$g_c$",xy=(gc,1.0),xycoords=("data","axes fraction"),xytext=(4,-3),textcoords="offset points",va="top",ha="left",fontsize=9)
+    ax.plot([],[],color=CB["black"],lw=1.8,label="gauge-invariant (with self-energy)")
+    ax.plot([],[],color=CB["black"],lw=1.1,ls=(0,(4,2)),label="standard (no self-energy)")
     ax.set_xlabel(r"coupling $g$"); ax.set_ylabel(r"gauge of minimal photon content $\alpha_{\min}$")
-    ax.set_xlim(0,1.0); ax.legend(loc="best",ncol=2,fontsize=8.0)
-    ax.set_title(r"Minimal-photon gauge vs coupling")
-    M.save(fig,"18_dicke_alpha_min_vs_g")
+    ax.set_xlim(0,1.0); ax.set_ylim(0,0.54); ax.legend(loc="lower left",ncol=2,fontsize=8.0)
+    M.save(fig,"18_dicke_alpha_min_vs_g",fixed=True)
 
 # ---- Fig 19: invariant minimal photon number vs g (GI vs standard) ----
 def fig_min_photon():
@@ -113,14 +113,15 @@ def fig_min_photon():
             n0,Cl,Q=moments(Ns,g,ncut(Ns,g),selfpol=False); nmS.append(n0-Cl**2/(4*Q))
         ax.plot(gs,nmG,color=c,lw=1.8,label=fr"$N_s={Ns}$")
         ax.plot(gs,nmS,color=c,lw=1.1,ls=(0,(4,2)),alpha=0.9)
+    gf=np.linspace(0,1,200); r=np.sqrt(1+gf**2)
+    ax.plot(gf,(r-1)**2/(4*r),color=CB["black"],lw=0.8,zorder=1,label=r"$N_s\to\infty$")   # thermodynamic limit (R-S)^2/(4RS)
     ax.axvline(gc,color=CB["black"],lw=0.9,ls=":")
-    ax.text(gc,ax.get_ylim()[1],r"$g_c$",ha="center",va="bottom",fontsize=9)
-    ax.plot([],[],color=CB["black"],lw=1.8,label="gauge-invariant (TRK)")
-    ax.plot([],[],color=CB["black"],lw=1.1,ls=(0,(4,2)),label="standard (no diamagn.)")
+    ax.annotate(r"$g_c$",xy=(gc,1.0),xycoords=("data","axes fraction"),xytext=(4,-3),textcoords="offset points",va="top",ha="left",fontsize=9)
+    ax.plot([],[],color=CB["black"],lw=1.8,label="gauge-invariant (with self-energy)")
+    ax.plot([],[],color=CB["black"],lw=1.1,ls=(0,(4,2)),label="standard (no self-energy)")
     ax.set_xlabel(r"coupling $g$"); ax.set_ylabel(r"$\langle a^{\dagger}a\rangle_{\min}$")
     ax.set_xlim(0,1.0); ax.set_ylim(bottom=0); ax.legend(loc="upper left",ncol=2,fontsize=8.0)
-    ax.set_title(r"Invariant minimal photon number vs coupling")
-    M.save(fig,"19_dicke_min_photon_vs_g")
+    M.save(fig,"19_dicke_min_photon_vs_g",fixed=True)
 
 # ---- Fig 20: superradiant order-parameter density <Jx^2>/Ns^2 (GI vs standard) ----
 def fig_order_parameter():
@@ -132,19 +133,20 @@ def fig_order_parameter():
         ax.plot(gs,opG,color=c,lw=1.8,label=fr"$N_s={Ns}$")
         ax.plot(gs,opS,color=c,lw=1.1,ls=(0,(4,2)),alpha=0.9)
     ax.axvline(gc,color=CB["black"],lw=0.9,ls=":")
-    ax.text(gc,ax.get_ylim()[1],r"$g_c$",ha="center",va="bottom",fontsize=9)
-    ax.plot([],[],color=CB["black"],lw=1.8,label="gauge-invariant (TRK)")
-    ax.plot([],[],color=CB["black"],lw=1.1,ls=(0,(4,2)),label="standard (no diamagn.)")
+    ax.annotate(r"$g_c$",xy=(gc,1.0),xycoords=("data","axes fraction"),xytext=(4,-3),textcoords="offset points",va="top",ha="left",fontsize=9)
+    ax.plot([],[],color=CB["black"],lw=1.8,label="gauge-invariant (with self-energy)")
+    ax.plot([],[],color=CB["black"],lw=1.1,ls=(0,(4,2)),label="standard (no self-energy)")
     ax.set_xlabel(r"coupling $g$"); ax.set_ylabel(r"$\langle \hat J_x^{2}\rangle/N_s^{2}$")
     ax.set_xlim(0,1.0); ax.set_ylim(0,0.335)
     ax.legend(loc="upper center",ncol=3,fontsize=7.6,columnspacing=1.0,handlelength=1.6)
     ax.set_title(r"Order-parameter density: $\langle\hat J_x\rangle=0$, but not its fluctuation")
     M.save(fig,"20_dicke_order_parameter")
 
-# convergence guard
-print("Ncut convergence (Ns=4, GI):")
-for g in (0.6,1.0):
-    for nc in (ncut(4,g), ncut(4,g)+14):
-        print(f"  g={g} Nc={nc}:", np.round(moments(4,g,nc,True),5))
-for f in (fig_parabolas,fig_curvature,fig_discriminant,fig_alpha_min,fig_min_photon,fig_order_parameter): f()
-print("DONE")
+if __name__=="__main__":
+    # convergence guard
+    print("Ncut convergence (Ns=4, GI):")
+    for g in (0.6,1.0):
+        for nc in (ncut(4,g), ncut(4,g)+14):
+            print(f"  g={g} Nc={nc}:", np.round(moments(4,g,nc,True),5))
+    for f in (fig_parabolas,fig_curvature,fig_discriminant,fig_alpha_min,fig_min_photon,fig_order_parameter): f()
+    print("DONE")

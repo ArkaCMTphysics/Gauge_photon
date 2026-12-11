@@ -36,13 +36,14 @@ def photon_at(pack,alpha,g,wc=1.0):
     psl=U@psi
     return float(np.real(psl.conj()@num@psl))
 
-print("GI Dicke (Garziano Eq.23). Check parabola & curvature, wc=wx=1, g=0.6")
-for sp in (True,False):
-    tag="WITH self-pol (gauge-invariant)" if sp else "NO self-pol (standard/violating)"
-    print(f"\n--- {tag} ---")
-    print(f"{'Ns':>3} {'<n>0':>8} {'C':>8} {'Q':>8}   parabola-check")
-    for Ns in (1,2,3,4):
-        Nc=28
-        n0,C,Q,pack=analyse(Ns,Nc,0.6,selfpol=sp)
-        errs=[abs(photon_at(pack,al,0.6)-(n0+C*al+Q*al**2)) for al in (-0.5,0.3,0.8)]
-        print(f"{Ns:>3} {n0:8.4f} {C:8.4f} {Q:8.4f}   max|num-parab|={max(errs):.1e}")
+if __name__=="__main__":
+    print("GI Dicke (Garziano Eq.23). Check parabola & curvature, wc=wx=1, g=0.6")
+    for sp in (True,False):
+        tag="WITH self-pol (gauge-invariant)" if sp else "NO self-pol (standard/violating)"
+        print(f"\n--- {tag} ---")
+        print(f"{'Ns':>3} {'<n>0':>8} {'C':>8} {'Q':>8}   parabola-check")
+        for Ns in (1,2,3,4):
+            Nc=28
+            n0,C,Q,pack=analyse(Ns,Nc,0.6,selfpol=sp)
+            errs=[abs(photon_at(pack,al,0.6)-(n0-C*(al*0.6)+Q*(al*0.6)**2)) for al in (-0.5,0.3,0.8)]
+            print(f"{Ns:>3} {n0:8.4f} {C:8.4f} {Q:8.4f}   max|num-parab|={max(errs):.1e}")

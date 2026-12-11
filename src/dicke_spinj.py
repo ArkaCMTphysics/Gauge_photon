@@ -69,17 +69,27 @@ def mf_density(g, wc=1.0, wx=1.0):
     c = wx / (4 * wc * np.asarray(g, float)**2)
     return np.where(c < 1, (1 - np.minimum(c, 1)**2) / 4, 0.0)
 
+def _q_task(t):
+    Ns, g, sp_, Nc = t
+    return ground(Ns, g, Nc, sp_)[0]
+
 def make_fig(out="../figs/21_dicke_spinj_scaling.pdf"):
     import makefigs as M
     plt, CB = M.plt, M.CB
     Nss = (4, 8, 16, 32, 64); cols = [CB["blue"], CB["orange"], CB["green"], CB["purple"], CB["red"]]
     gs = np.linspace(0.1, 1.0, 19)
     fig, axs = plt.subplots(1, 2, figsize=(10.8, 4.0))
+    # all (Ns, g, model) points are independent: evaluate them in parallel, largest first
+    tasks = [(Ns, g, sp_, int(40 + 3 * Ns * (1 + 2 * g * g)) if not sp_ else int(40 + 1.5 * Ns * (1 + g * g)))
+             for Ns in Nss for g in gs for sp_ in (False, True)]
+    tasks.sort(key=lambda t: -t[0] * t[3])
+    from concurrent.futures import ProcessPoolExecutor
+    import os
+    with ProcessPoolExecutor(max_workers=os.cpu_count()) as ex:
+        res = dict(zip([t[:3] for t in tasks], ex.map(_q_task, tasks)))
     for Ns, c in zip(Nss, cols):
-        Qs, Qg = [], []
-        for g in gs:
-            Nc = int(40 + 3 * Ns * (1 + 2 * g * g)); Qs.append(ground(Ns, g, Nc, False)[0])
-            Nc = int(40 + 1.5 * Ns * (1 + g * g)); Qg.append(ground(Ns, g, Nc, True)[0])
+        Qs = [res[(Ns, g, False)] for g in gs]
+        Qg = [res[(Ns, g, True)] for g in gs]
         axs[0].plot(gs, np.array(Qs) / (4 * Ns), color=c, lw=1.4, label=fr"$N_s={Ns}$")
         axs[1].plot(gs, Qg, color=c, lw=1.4, label=fr"$N_s={Ns}$")
     gf = np.linspace(0.1, 1.0, 400)
@@ -87,6 +97,10 @@ def make_fig(out="../figs/21_dicke_spinj_scaling.pdf"):
     axs[0].axvline(0.5, color=CB["black"], lw=0.8, ls=":")
     axs[0].set_xlabel(r"coupling $g$"); axs[0].set_ylabel(r"$\langle\hat J_x^2\rangle/N_s^2$ (standard model)")
     axs[0].set_ylim(bottom=0); axs[0].legend(loc="upper left", fontsize=8)
+    axs[1].plot(gf, 1 / np.sqrt(1 + gf**2), "k--", lw=1.1, label=r"$Q_\infty=\Sigma/R$")
     axs[1].set_xlabel(r"coupling $g$"); axs[1].set_ylabel(r"$Q=\langle G^2\rangle$ (gauge-invariant model)")
     axs[1].set_ylim(0.6, 1.02); axs[1].legend(loc="lower left", fontsize=8)
-    fig.tight_layout(); fig.savefig(out); fig.savefig(out.replace(".pdf", ".png")); print("wrote", out)
+    fig.tight_layout(pad=0.6)
+    with M.mpl.rc_context({"savefig.bbox": "standard"}):
+        fig.savefig(out); fig.savefig(out.replace(".pdf", ".png"))
+    print("wrote", out)

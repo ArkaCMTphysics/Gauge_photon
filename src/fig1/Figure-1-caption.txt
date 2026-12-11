@@ -1,0 +1,18 @@
+Figure 1. The gauge orbit of the photon dressing.
+
+Ground-state photon number of a cavity light–matter system, ⟨a†a⟩_λ = n0 + Cλ + Qλ²
+(orange), plotted against the gauge fraction α = −λ/η (α = 0: Coulomb gauge, α = 1: dipole gauge). Because it is an exact parabola, the
+photon number carries no gauge-invariant value; every point on the curve is a legitimate
+frame-dependent count. Its minimum, ⟨a†a⟩_min = n0 − C²/4Q attained at λ* = −C/2Q, i.e. α_min = C/2ηQ
+(here ⟨a†a⟩_min = 0.026 at α_min = 0.41), is strictly positive and gauge invariant: the blue
+band is an irreducible floor, while the grey wedge above it is removable coherent light,
+a matter of frame. The minimizing gauge lies strictly between the Coulomb (α = 0)
+and dipole (α = 1) gauges.
+
+The row of phase-space states along the top exposes the mechanism. The reduced field
+state is a squeezed vacuum: its x-quadrature width (x = a + a†) is gauge invariant and lies
+strictly inside the vacuum circle (dashed), while the gauge shift p → p + 2λG makes only the
+p-quadrature breathe. Each ellipse stays centred at the origin. A squeezed ellipse can be
+fattened but never slid back onto the vacuum circle, so ⟨a†a⟩ = (⟨x²⟩ + ⟨p²⟩ − 2)/4
+remains positive in every gauge, which is the origin of the floor. Values are exact-diagonalization
+results for the quantum Rabi model at g = 0.8 ω_c, Δ = 0.7 ω_c (η = 0.8, Q = 1, C = 0.663, n0 = 0.136, ⟨x²⟩ = 0.742).

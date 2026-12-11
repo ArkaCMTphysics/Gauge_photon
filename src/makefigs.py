@@ -18,9 +18,12 @@ mpl.rcParams.update({
 # Okabe-Ito colourblind-safe palette
 CB=dict(blue="#0072B2",orange="#E69F00",green="#009E73",red="#D55E00",
         purple="#CC79A7",sky="#56B4E9",yellow="#F0E442",black="#222222")
-def save(fig,name):
-    for ext in ("pdf","png"):
-        fig.savefig(f"{OUT}/{name}.{ext}")
+def save(fig,name,fixed=False):
+    if fixed:   # exact canvas size, so panels of a composite figure come out identical in size
+        fig.tight_layout(pad=0.6)
+    with mpl.rc_context({"savefig.bbox":"standard"} if fixed else {}):
+        for ext in ("pdf","png"):
+            fig.savefig(f"{OUT}/{name}.{ext}")
     plt.close(fig); print("wrote",name)
 
 # ---------------- QRM exact diagonalisation ----------------
@@ -118,11 +121,10 @@ def fig_discriminant_min():
     axD.set_xlabel(r"coupling $g/\omega_c$"); axD.set_ylabel(r"$\mathcal{D}=C^{2}-4\langle a^{\dagger}a\rangle_{0}$")
     axD.set_xlim(0,0.7); axD.legend(loc="lower left")
     axD.set_title(r"Discriminant $\mathcal{D}<0$: no photon-empty gauge")
-    save(figD,"03_discriminant_vs_g")
+    save(figD,"03_discriminant_vs_g",fixed=True)
     axM.set_xlabel(r"coupling $g/\omega_c$"); axM.set_ylabel(r"$\langle a^{\dagger}a\rangle_{\min}=\langle a^{\dagger}a\rangle_{0}-C^{2}/4$")
     axM.set_xlim(0,0.7); axM.set_ylim(bottom=0); axM.legend(loc="upper left")
-    axM.set_title(r"Invariant minimal photon content")
-    save(figM,"04_min_photon_vs_g")
+    save(figM,"04_min_photon_vs_g",fixed=True)
 
 # ================= FIG: photon number across gauges (genuine alpha-gauge family) =================
 def fig_gauge_family():
@@ -132,15 +134,14 @@ def fig_gauge_family():
     for g in gs:
         n0,C=gs_obs_genuine(g,Delta); n0s.append(n0); Cs.append(C)
     n0s=np.array(n0s); Cs=np.array(Cs); etas=gs
-    fig,ax=plt.subplots(figsize=(5.2,3.8))
+    fig,ax=plt.subplots(figsize=(5.0,3.7))
     for al,c in zip(alphas,cols):
         n_al=n0s-Cs*etas*al+(etas*al)**2
         ax.plot(gs,n_al,color=c,label=fr"$\alpha={al:.2f}$")
     ax.plot(gs,n0s-Cs**2/4,color=CB["black"],lw=1.4,ls=(0,(1,1)),label=r"minimum (invariant)")
     ax.set_xlabel(r"coupling $g/\omega_c$"); ax.set_ylabel(r"$\langle a^{\dagger}a\rangle_{\alpha}$")
     ax.set_xlim(0,0.8); ax.set_ylim(bottom=0); ax.legend(loc="upper left",ncol=2)
-    ax.set_title(r"Photon number across gauges, $\Delta=0.7\,\omega_c$")
-    save(fig,"05_photon_across_gauges")
+    save(fig,"05_photon_across_gauges",fixed=True)
 
 # ================= FIG: n vs alpha parabolas (genuine alpha-gauge family) =================
 def fig_n_vs_kappa():
@@ -154,8 +155,7 @@ def fig_n_vs_kappa():
     ax.axvline(0,color=CB["black"],lw=0.7,ls=":"); ax.axvline(1,color=CB["black"],lw=0.7,ls=":")
     ax.set_xlabel(r"gauge parameter $\alpha$ (Coulomb$=0$, dipole$=1$)"); ax.set_ylabel(r"$\langle a^{\dagger}a\rangle_{\alpha}$")
     ax.set_xlim(-0.3,1.5); ax.set_ylim(bottom=0); ax.legend(loc="upper center")
-    ax.set_title(r"Unit-curvature gauge orbit (dots: invariant minima)")
-    save(fig,"06_photon_vs_kappa")
+    save(fig,"06_photon_vs_kappa",fixed=True)
 
 # ================= tunable coherent-state recursion (CORRECT variant) =================
 def tunable_c(alpha,g,Delta,Pi,Ntr):
@@ -176,7 +176,7 @@ def root_alpha(g,Delta,Pi,Ntr,br=(-1.5,1.2),Np=3001):
             rts.append(.5*(a0+a1))
     return np.array(rts)
 
-def fig_cn():
+def fig_cn(ax=None,ax2=None):
     """Coefficient decay & convergence, computed at high precision (mpmath).
     For each truncation N the recursion is faithful only up to n=N (beyond the
     truncation the dominant solution takes over), so each series is plotted only
@@ -197,8 +197,8 @@ def fig_cn():
     Nenv=42; cE=cseq(aN(Nenv),Nenv)
     nE=np.arange(2,Nenv-4); yE=np.array([float(abs(cE[n])) for n in nE])
 
-    fig,axes=plt.subplots(1,2,figsize=(8.2,3.5))
-    ax=axes[0]
+    standalone=ax is None
+    if standalone: fig,ax=plt.subplots(figsize=(4.2,3.4))
     ax.plot(nE,yE,color=CB["black"],lw=1.2,zorder=1,label=r"converged ($N=42$)")
     trunc={8:("o",CB["green"]),12:("s",CB["orange"]),16:("D",CB["blue"]),24:("^",CB["purple"])}
     for N,(m,col) in trunc.items():
@@ -208,10 +208,10 @@ def fig_cn():
                    zorder=3,label=fr"$N={N}$")
     ax.set_yscale("log"); ax.set_xlabel(r"$n$"); ax.set_ylabel(r"$|c_n|$")
     ax.set_xlim(0,30); ax.set_ylim(1e-26,3); ax.legend(loc="upper right",fontsize=8.2)
-    ax.set_title(r"Convergence of the coefficients")
+    if standalone: save(fig,"07a_cn_convergence")
 
     # factorial-law panel: ln|c_n| vs ln(n!)  -> slope is the factorial exponent
-    ax2=axes[1]
+    if standalone: fig,ax2=plt.subplots(figsize=(4.2,3.4))
     xnf=np.array([float(mp.log(mp.factorial(int(n)))) for n in nE])
     yln=np.log(yE)
     ax2.plot(xnf, yln, color=CB["red"], marker="o", ms=3.5, lw=0, zorder=3, label=r"$\ln|c_n|$")
@@ -221,24 +221,30 @@ def fig_cn():
     ax2.plot(xx, sl*xx+ic, color=CB["blue"], ls=(0,(5,2)), zorder=2,
              label=fr"slope $={sl:.2f}$")
     ax2.set_xlabel(r"$\ln\,n!$")
-    ax2.yaxis.set_label_position("right")
-    ax2.yaxis.tick_right()
-    ax2.set_ylabel(r"$\ln|c_n|$", rotation=270, labelpad=14)
+    ax2.set_ylabel(r"$\ln|c_n|$")
     ax2.legend(loc="lower left")
-    ax2.set_title(r"$|c_n|\sim (n!)^{%.2f}$: super-exponential"%sl)
-    save(fig,"07_cn_decay")
+    if standalone: save(fig,"07b_cn_factorial")
 
-def fig_alpha_conv():
+def fig_alpha_conv(ax=None):
     g,Delta,Pi=0.8,0.7,1; Ns=range(4,16); Egs=-1.0166; vals=[]
     for N in Ns:
         al=root_alpha(g,Delta,Pi,N); vals.append(al[np.argmin(np.abs(al*g-Pi*Delta-Egs))])
-    fig,ax=plt.subplots(figsize=(5.0,3.5))
+    standalone=ax is None
+    if standalone: fig,ax=plt.subplots(figsize=(4.2,3.4))
     ax.plot(list(Ns),vals,marker="o",color=CB["red"],ms=6,lw=1.3)
     ax.axhline(vals[-1],color=CB["blue"],lw=0.8,ls=":")
-    ax.text(0.5,0.18,fr"$\alpha_\infty\approx{vals[-1]:.4f}$",transform=ax.transAxes,color=CB["blue"])
-    ax.set_xlabel(r"truncation $N$"); ax.set_ylabel(r"root $\alpha$ of $c_{N+1}(\alpha)=0$")
-    ax.set_title(r"Convergence of the coherent-state displacement",pad=8)
-    save(fig,"08_alpha_convergence")
+    ax.text(0.5,0.18,fr"$\xi_\infty\approx{vals[-1]:.4f}$",transform=ax.transAxes,color=CB["blue"])
+    ax.set_xlabel(r"truncation $N$"); ax.set_ylabel(r"root $\xi$ of $c_{N+1}(\xi)=0$")
+    if standalone: save(fig,"08_alpha_convergence")
+
+def fig_tunable_validity():
+    """Three equal panels side by side: (a) xi convergence, (b) |c_n| convergence, (c) factorial law."""
+    fig,axs=plt.subplots(1,3,figsize=(12.6,3.5))
+    fig_alpha_conv(axs[0]); fig_cn(axs[1],axs[2])
+    for ax,l in zip(axs,("(a)","(b)","(c)")):
+        ax.text(-0.02,1.02,l,transform=ax.transAxes,fontsize=12,fontweight="bold",va="bottom",ha="right")
+    fig.tight_layout(w_pad=2.0)
+    save(fig,"07_tunable_validity")
 
 # ================= excited-state photon spectrum =================
 def fig_excited():
@@ -319,31 +325,37 @@ def fig_alpha_min():
             n0,C=gs_obs_genuine(g,D); eta=g              # eta = g_D/omega_tilde (D=0 => omega_tilde=1)
             am.append(C/(2*eta))                          # alpha_min = C/(2 eta), genuine family
         ax.plot(gs,am,color=c,label=fr"$\Delta={D}\,\omega_c$")
+        ax.axhline(2*D/(1+2*D),color=c,lw=0.8,ls=(0,(4,2)))   # Jaynes-Cummings gauge: upper bound
     ax.axhline(0,color=CB["black"],lw=0.6,ls=":"); ax.axhline(1,color=CB["black"],lw=0.6,ls=":")
     ax.set_xlabel(r"coupling $g/\omega_c$"); ax.set_ylabel(r"$\alpha_{\min}$")
     ax.set_xlim(0,0.7); ax.set_ylim(0,1); ax.legend(loc="upper left")
-    ax.set_title(r"Gauge of minimal photon content $\alpha_{\min}=C/2\eta$")
-    save(fig,"12_alpha_min_vs_g")
+    save(fig,"12_alpha_min_vs_g",fixed=True)
 
 # ============== FIG 2+13+14 combined: standard-gauge photon-number validation ==============
+def _n_std(t): return gs_obs(*t)[1]
+def _n_tunable(t): return tunable_photon(t[0],t[1],1,14)
 def fig_photon_validation():
     gs=np.linspace(0.0,1.0,140); Deltas=[0.3,0.5,0.7]; cols=[CB["green"],CB["orange"],CB["blue"]]
-    fig,ax=plt.subplots(figsize=(5.6,4.0))
+    fig,ax=plt.subplots(figsize=(8.0,5.4))
     gmk=np.linspace(0.2,0.9,15)
+    # ED curves and tunable-state markers are independent points: evaluate them in parallel
+    from concurrent.futures import ProcessPoolExecutor
+    with ProcessPoolExecutor(max_workers=os.cpu_count()) as ex:
+        nED={D:list(ex.map(_n_std,[(g,D) for g in gs])) for D in Deltas}
+        nTC={D:list(ex.map(_n_tunable,[(g,D) for g in gmk])) for D in Deltas}
     for i,(D,c) in enumerate(zip(Deltas,cols)):
-        ax.plot(gs,[gs_obs(g,D)[1] for g in gs],color=c,label=fr"$\Delta={D}\,\omega_c$ (Rabi, ED)",zorder=2)
+        ax.plot(gs,nED[D],color=c,label=fr"$\Delta={D}\,\omega_c$ (Rabi, ED)",zorder=2)
         lbl=r"tunable coherent state ($N=14$)" if i==0 else None
-        ax.scatter(gmk,[tunable_photon(g,D,1,14) for g in gmk],s=26,facecolor="none",
+        ax.scatter(gmk,nTC[D],s=26,facecolor="none",
                    edgecolor=c,linewidth=1.2,label=lbl,zorder=3)
     gline=np.linspace(0.0,1.0,140)
     nJ=[]
     a,ad=ops(160); num=np.kron(ad@a,np.eye(2))
     for g in gline:
         E,V=np.linalg.eigh(jc(g,0.7,1.0,160)); psi=V[:,0]; nJ.append(float(psi@num@psi))
-    ax.plot(gline,nJ,color=CB["purple"],lw=3.0,ls=(0,(4,2)),label=r"Jaynes--Cummings, $\Delta=0.7\,\omega_c$",zorder=4)
-    ax.set_xlabel(r"coupling $g/\omega_c$"); ax.set_ylabel(r"$\langle a^{\dagger}a\rangle_{0}$")
+    ax.plot(gline,nJ,color=CB["purple"],lw=3.0,ls=(0,(4,2)),label=r"Jaynes-Cummings, $\Delta=0.7\,\omega_c$",zorder=4)
+    ax.set_xlabel(r"coupling $g/\omega_c$"); ax.set_ylabel(r"$\langle a^{\dagger}a\rangle$")
     ax.set_xlim(0,1.0); ax.set_ylim(bottom=0); ax.legend(loc="upper left")
-    ax.set_title(r"Ground-state photon number: model and detuning dependence, and validation")
     save(fig,"02_photon_validation")
 
 if __name__=="__main__":
